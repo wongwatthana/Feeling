@@ -3,197 +3,296 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>บันทึกอารมณ์ประจำวัน</title>
+  <title>Mood Space — บันทึกอารมณ์ประจำวัน</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f6f8fb;
+      --bg: #f4f7fb;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --accent: #3b82f6;
-      --border: #e5e7eb;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --success: #10b981;
+      --radius: 16px;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 16px; }
-    .container { max-width: 640px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    .subtitle { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+    * { box-sizing: border-box; font-family: 'Noto Sans Thai', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 16px 60px; line-height: 1.6; }
+    .container { max-width: 680px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { margin: 0 0 6px; font-size: 1.75rem; font-weight: 700; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
-    .moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 14px; font-size: 1.15rem; font-weight: 700; }
+    .mood-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
     .mood-btn {
-      border: 1.5px solid var(--border);
-      background: #fff;
-      border-radius: 12px;
-      padding: 10px 4px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      transition: 0.15s;
+      border: 1.5px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 10px 4px; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 4px; transition: all 0.15s;
     }
-    .mood-btn span.emoji { font-size: 1.5rem; }
-    .mood-btn span.label { font-size: 0.78rem; color: var(--muted); }
-    .mood-btn.active { border-color: var(--accent); background: #eff6ff; font-weight: 600; }
+    .mood-btn:hover { background: #f8fafc; }
+    .mood-btn.active { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
+    .mood-emoji { font-size: 1.8rem; }
+    .mood-name { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+    .tag-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; display: block; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tag-btn {
+      border: 1px solid var(--border); background: #f8fafc; color: var(--text);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; cursor: pointer; transition: all 0.15s;
+    }
+    .tag-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     textarea {
-      width: 100%;
-      min-height: 84px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.95rem;
-      resize: vertical;
-      margin-bottom: 12px;
+      width: 100%; min-height: 90px; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; font-size: 0.95rem; resize: vertical; margin-bottom: 12px;
     }
-    .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    button.primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 18px;
-      font-size: 0.95rem;
-      cursor: pointer;
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .btn-right { display: flex; justify-content: flex-end; }
+    .primary-btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 10px 22px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
     }
-    button.danger {
-      background: transparent;
-      color: #dc2626;
-      border: 1px solid #fecaca;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.8rem;
-      cursor: pointer;
+    .primary-btn:hover { opacity: 0.92; }
+    .stats-header { display: flex; justify-content: space-between; align-items: center; }
+    .stats-header h2 { margin: 0; }
+    .stats-count { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+    .stats-bars { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .stat-pill { background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 10px; font-size: 0.85rem; }
+    .filter-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    select, input[type="text"] {
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; background: #fff;
     }
-    .log-item {
-      border-bottom: 1px solid var(--border);
-      padding: 12px 0;
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
+    input[type="text"] { flex: 1; min-width: 180px; }
+    .action-row { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+    .sub-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
     }
-    .log-item:last-child { border-bottom: none; }
-    .log-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
-    .empty { color: var(--muted); text-align: center; padding: 16px 0; }
+    .danger-btn { border-color: #fecaca; color: var(--danger); background: #fef2f2; }
+    .entry { border-top: 1px solid var(--border); padding: 14px 0; display: flex; gap: 12px; }
+    .entry:first-child { border-top: none; padding-top: 0; }
+    .entry-emoji { font-size: 1.9rem; line-height: 1.2; }
+    .entry-content { flex: 1; }
+    .entry-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .entry-title { font-weight: 700; font-size: 0.95rem; }
+    .entry-date { font-size: 0.8rem; color: var(--muted); }
+    .entry-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+    .entry-tag { background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 500; }
+    .entry-note { font-size: 0.92rem; color: #334155; margin-top: 4px; white-space: pre-wrap; }
+    .del-item { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.85rem; }
+    .del-item:hover { color: var(--danger); }
+    .empty { text-align: center; color: var(--muted); padding: 20px 0; font-size: 0.9rem; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>วันนี้รู้สึกยังไงบ้าง</h1>
-    <p class="subtitle">บันทึกอารมณ์สั้น ๆ เพื่อทบทวนตัวเองในแต่ละวัน</p>
+    <header>
+      <h1>⛅ Mood Space</h1>
+      <p>พื้นที่ปลอดภัยสำหรับบันทึกและทบทวนอารมณ์ของคุณในแต่ละวัน</p>
+    </header>
 
     <div class="card">
-      <div class="moods" id="moods"></div>
-      <textarea id="note" placeholder="เล่าเหตุการณ์หรือความรู้สึกเพิ่มเติมได้นะ..."></textarea>
-      <div class="actions">
-        <span id="status" style="font-size:0.85rem;color:#16a34a;"></span>
-        <button class="primary" id="saveBtn">บันทึกอารมณ์</button>
+      <h2>ตอนนี้คุณรู้สึกอย่างไร?</h2>
+      <div class="mood-grid" id="moodGrid"></div>
+      <span class="tag-label">หมวดหมู่ที่เกี่ยวข้อง (เลือกได้มากกว่า 1):</span>
+      <div class="tag-list" id="tagList"></div>
+      <textarea id="noteInput" placeholder="เขียนระบายหรือเล่าเรื่องราววันนี้เพิ่มเติมได้เลย..."></textarea>
+      <div class="btn-right">
+        <button class="primary-btn" id="saveBtn">บันทึกอารมณ์</button>
       </div>
     </div>
 
     <div class="card">
-      <h2 style="margin:0 0 12px;font-size:1.1rem;">ประวัติการบันทึก</h2>
-      <div id="logs"></div>
+      <div class="stats-header">
+        <h2>ภาพรวมอารมณ์ทั้งหมด</h2>
+        <span class="stats-count" id="totalCount">0 รายการ</span>
+      </div>
+      <div class="stats-bars" id="statsBars"></div>
+    </div>
+
+    <div class="card">
+      <h2>ประวัติการบันทึก</h2>
+      <div class="filter-row">
+        <select id="moodFilter">
+          <option value="all">ทุกอารมณ์</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="ค้นหาจากข้อความหรือแท็ก..." />
+      </div>
+      <div class="action-row">
+        <button class="sub-btn" id="exportBtn">ดาวน์โหลดข้อมูล (JSON)</button>
+        <button class="sub-btn danger-btn" id="clearBtn">ล้างข้อมูลทั้งหมด</button>
+      </div>
+      <div id="historyList"></div>
     </div>
   </div>
 
   <script>
     const MOODS = [
-      { emoji: "😄", label: "สดใส" },
-      { emoji: "🙂", label: "สบาย ๆ" },
-      { emoji: "😐", label: "เฉย ๆ" },
-      { emoji: "😔", label: "ดาวน์" },
-      { emoji: "😫", label: "เหนื่อยมาก" }
+      { id: 'happy', emoji: '😄', name: 'มีความสุข' },
+      { id: 'calm', emoji: '😌', name: 'สงบ / ผ่อนคลาย' },
+      { id: 'tired', emoji: '😴', name: 'เหนื่อยล้า' },
+      { id: 'anxious', emoji: '😟', name: 'กังวล / เครียด' },
+      { id: 'sad', emoji: '😢', name: 'เศร้า' }
     ];
-    const STORAGE_KEY = "my_mood_tracker_v1";
-    let selectedMood = MOODS[1];
 
-    const moodsEl = document.getElementById("moods");
-    const noteEl = document.getElementById("note");
-    const logsEl = document.getElementById("logs");
-    const statusEl = document.getElementById("status");
+    const TAGS = ['การเรียน', 'ครอบครัว', 'เพื่อน', 'สุขภาพ', 'ความรัก', 'พักผ่อน', 'เรื่องทั่วไป'];
 
-    function renderMoodButtons() {
-      moodsEl.innerHTML = "";
-      MOODS.forEach((m) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "mood-btn" + (m.label === selectedMood.label ? " active" : "");
-        btn.innerHTML = `<span class="emoji">${m.emoji}</span><span class="label">${m.label}</span>`;
-        btn.onclick = () => {
-          selectedMood = m;
-          renderMoodButtons();
-        };
-        moodsEl.appendChild(btn);
+    let selectedMood = null;
+    let selectedTags = new Set();
+    let entries = JSON.parse(localStorage.getItem('mood_space_entries') || '[]');
+
+    const moodGrid = document.getElementById('moodGrid');
+    const tagList = document.getElementById('tagList');
+    const noteInput = document.getElementById('noteInput');
+    const saveBtn = document.getElementById('saveBtn');
+    const moodFilter = document.getElementById('moodFilter');
+    const searchInput = document.getElementById('searchInput');
+    const historyList = document.getElementById('historyList');
+    const totalCount = document.getElementById('totalCount');
+    const statsBars = document.getElementById('statsBars');
+
+    // สร้างปุ่มอารมณ์ + ตัวเลือกกรอง
+    MOODS.forEach(m => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mood-btn';
+      btn.innerHTML = `<span class="mood-emoji">${m.emoji}</span><span class="mood-name">${m.name}</span>`;
+      btn.onclick = () => {
+        document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedMood = m;
+      };
+      moodGrid.appendChild(btn);
+
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${m.emoji} ${m.name}`;
+      moodFilter.appendChild(opt);
+    });
+
+    // สร้างปุ่มหมวดหมู่
+    TAGS.forEach(tag => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tag-btn';
+      btn.textContent = tag;
+      btn.onclick = () => {
+        if (selectedTags.has(tag)) {
+          selectedTags.delete(tag);
+          btn.classList.remove('active');
+        } else {
+          selectedTags.add(tag);
+          btn.classList.add('active');
+        }
+      };
+      tagList.appendChild(btn);
+    });
+
+    function saveStorage() {
+      localStorage.setItem('mood_space_entries', JSON.stringify(entries));
+    }
+
+    function renderAll() {
+      totalCount.textContent = `${entries.length} รายการ`;
+
+      // สถิติอารมณ์
+      statsBars.innerHTML = MOODS.map(m => {
+        const count = entries.filter(e => e.moodId === m.id).length;
+        return `<div class="stat-pill">${m.emoji} ${m.name}: <b>${count}</b></div>`;
+      }).join('');
+
+      // กรองรายการ
+      const filterVal = moodFilter.value;
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = entries.filter(e => {
+        const matchMood = filterVal === 'all' || e.moodId === filterVal;
+        const matchQuery = !query ||
+          e.note.toLowerCase().includes(query) ||
+          e.tags.some(t => t.toLowerCase().includes(query));
+        return matchMood && matchQuery;
       });
-    }
 
-    function getLogs() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveLogs(logs) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
-    }
-
-    function renderLogs() {
-      const logs = getLogs();
-      if (!logs.length) {
-        logsEl.innerHTML = `<div class="empty">ยังไม่มีรายการบันทึก ลองเลือกอารมณ์ด้านบนดูสิ</div>`;
+      if (filtered.length === 0) {
+        historyList.innerHTML = `<div class="empty">ยังไม่มีรายการบันทึกในหมวดนี้</div>`;
         return;
       }
-      logsEl.innerHTML = logs.map((item) => `
-        <div class="log-item">
-          <div>
-            <div><strong>${item.emoji} ${item.label}</strong>${item.note ?  — ${escapeHtml(item.note)} : ""}</div>
-            <div class="log-meta">${item.dateStr}</div>
+
+      historyList.innerHTML = filtered.map(item => `
+        <div class="entry">
+          <div class="entry-emoji">${item.emoji}</div>
+          <div class="entry-content">
+            <div class="entry-top">
+              <span class="entry-title">${item.moodName}</span>
+              <div>
+                <span class="entry-date">${item.date}</span>
+                <button class="del-item" onclick="deleteEntry(${item.id})" title="ลบรายการนี้">✕</button>
+              </div>
+            </div>
+            ${item.tags.length ? `<div class="entry-tags">${item.tags.map(t => `<span class="entry-tag">#${t}</span>`).join('')}</div>` : ''}
+            ${item.note ? `<div class="entry-note">${item.note}</div>` : ''}
           </div>
-          <button class="danger" onclick="deleteLog(${item.id})">ลบ</button>
         </div>
-      `).join("");
+      `).join('');
     }
 
-    function deleteLog(id) {
-      const updated = getLogs().filter((item) => item.id !== id);
-      saveLogs(updated);
-      renderLogs();
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
-    }
-
-    document.getElementById("saveBtn").onclick = () => {
-      const logs = getLogs();
-      const now = new Date();
-      logs.unshift({
-        id: Date.now(),
-        emoji: selectedMood.emoji,
-        label: selectedMood.label,
-        note: noteEl.value.trim(),
-        dateStr: now.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })
-      });
-      saveLogs(logs);
-      noteEl.value = "";
-      renderLogs();
-      statusEl.textContent = "บันทึกแล้ว";
-      setTimeout(() => (statusEl.textContent = ""), 2000);
+    window.deleteEntry = (id) => {
+      entries = entries.filter(e => e.id !== id);
+      saveStorage();
+      renderAll();
     };
 
-    renderMoodButtons();
-    renderLogs();
+    saveBtn.onclick = () => {
+      if (!selectedMood) {
+        alert('กรุณาเลือกอารมณ์ด้านบนก่อนกดบันทึกนะคะ');
+        return;
+      }
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) +
+                      ' ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+      entries.unshift({
+        id: Date.now(),
+        moodId: selectedMood.id,
+        moodName: selectedMood.name,
+        emoji: selectedMood.emoji,
+        tags: Array.from(selectedTags),
+        note: noteInput.value.trim(),
+        date: dateStr
+      });
+      saveStorage();
+      noteInput.value = '';
+      selectedTags.clear();
+      selectedMood = null;
+      document.querySelectorAll('.mood-btn, .tag-btn').forEach(b => b.classList.remove('active'));
+      renderAll();
+    };
+
+    moodFilter.onchange = renderAll;
+    searchInput.oninput = renderAll;
+
+    document.getElementById('exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mood-space-backup.json';
+      a.click();
+    };
+
+    document.getElementById('clearBtn').onclick = () => {
+      if (confirm('ต้องการลบประวัติการบันทึกทั้งหมดใช่หรือไม่?')) {
+        entries = [];
+        saveStorage();
+        renderAll();
+      }
+    };
+
+    renderAll();
   </script>
 </body>
 </html>
