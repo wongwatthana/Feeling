@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>บันทึกอารมณ์ประจำวัน</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #3b82f6;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 16px; }
+    .container { max-width: 640px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .subtitle { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+    .mood-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: 0.15s;
+    }
+    .mood-btn span.emoji { font-size: 1.5rem; }
+    .mood-btn span.label { font-size: 0.78rem; color: var(--muted); }
+    .mood-btn.active { border-color: var(--accent); background: #eff6ff; font-weight: 600; }
+    textarea {
+      width: 100%;
+      min-height: 84px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.95rem;
+      resize: vertical;
+      margin-bottom: 12px;
+    }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.danger {
+      background: transparent;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .log-item {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .empty { color: var(--muted); text-align: center; padding: 16px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>วันนี้รู้สึกยังไงบ้าง</h1>
+    <p class="subtitle">บันทึกอารมณ์สั้น ๆ เพื่อทบทวนตัวเองในแต่ละวัน</p>
+
+    <div class="card">
+      <div class="moods" id="moods"></div>
+      <textarea id="note" placeholder="เล่าเหตุการณ์หรือความรู้สึกเพิ่มเติมได้นะ..."></textarea>
+      <div class="actions">
+        <span id="status" style="font-size:0.85rem;color:#16a34a;"></span>
+        <button class="primary" id="saveBtn">บันทึกอารมณ์</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px;font-size:1.1rem;">ประวัติการบันทึก</h2>
+      <div id="logs"></div>
+    </div>
+  </div>
+
+  <script>
+    const MOODS = [
+      { emoji: "😄", label: "สดใส" },
+      { emoji: "🙂", label: "สบาย ๆ" },
+      { emoji: "😐", label: "เฉย ๆ" },
+      { emoji: "😔", label: "ดาวน์" },
+      { emoji: "😫", label: "เหนื่อยมาก" }
+    ];
+    const STORAGE_KEY = "my_mood_tracker_v1";
+    let selectedMood = MOODS[1];
+
+    const moodsEl = document.getElementById("moods");
+    const noteEl = document.getElementById("note");
+    const logsEl = document.getElementById("logs");
+    const statusEl = document.getElementById("status");
+
+    function renderMoodButtons() {
+      moodsEl.innerHTML = "";
+      MOODS.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mood-btn" + (m.label === selectedMood.label ? " active" : "");
+        btn.innerHTML = `<span class="emoji">${m.emoji}</span><span class="label">${m.label}</span>`;
+        btn.onclick = () => {
+          selectedMood = m;
+          renderMoodButtons();
+        };
+        moodsEl.appendChild(btn);
+      });
+    }
+
+    function getLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLogs(logs) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    }
+
+    function renderLogs() {
+      const logs = getLogs();
+      if (!logs.length) {
+        logsEl.innerHTML = `<div class="empty">ยังไม่มีรายการบันทึก ลองเลือกอารมณ์ด้านบนดูสิ</div>`;
+        return;
+      }
+      logsEl.innerHTML = logs.map((item) => `
+        <div class="log-item">
+          <div>
+            <div><strong>${item.emoji} ${item.label}</strong>${item.note ?  — ${escapeHtml(item.note)} : ""}</div>
+            <div class="log-meta">${item.dateStr}</div>
+          </div>
+          <button class="danger" onclick="deleteLog(${item.id})">ลบ</button>
+        </div>
+      `).join("");
+    }
+
+    function deleteLog(id) {
+      const updated = getLogs().filter((item) => item.id !== id);
+      saveLogs(updated);
+      renderLogs();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    document.getElementById("saveBtn").onclick = () => {
+      const logs = getLogs();
+      const now = new Date();
+      logs.unshift({
+        id: Date.now(),
+        emoji: selectedMood.emoji,
+        label: selectedMood.label,
+        note: noteEl.value.trim(),
+        dateStr: now.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })
+      });
+      saveLogs(logs);
+      noteEl.value = "";
+      renderLogs();
+      statusEl.textContent = "บันทึกแล้ว";
+      setTimeout(() => (statusEl.textContent = ""), 2000);
+    };
+
+    renderMoodButtons();
+    renderLogs();
+  </script>
+</body>
+</html>
